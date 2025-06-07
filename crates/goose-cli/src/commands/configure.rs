@@ -327,6 +327,21 @@ pub async fn configure_provider_dialog() -> Result<bool, Box<dyn Error>> {
         }
     }
 
+    if provider_name == "google" {
+        // Only ask for Google provider
+        let tool_check_enabled_current: bool = config
+            .get_param("GOOSE_GOOGLE_TOOL_CHECK_ENABLED")
+            .unwrap_or(true); // Default to true if not set
+
+        let tool_check_enabled_new = cliclack::confirm("Enable tool check support?")
+            .initial_value(tool_check_enabled_current)
+            .interact()?;
+        config.set_param(
+            "GOOSE_GOOGLE_TOOL_CHECK_ENABLED",
+            Value::Bool(tool_check_enabled_new),
+        )?;
+    }
+
     // Attempt to fetch supported models for this provider
     let spin = spinner();
     spin.start("Attempting to fetch supported models...");

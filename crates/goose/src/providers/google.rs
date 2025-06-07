@@ -34,6 +34,7 @@ pub struct GoogleProvider {
     host: String,
     api_key: String,
     model: ModelConfig,
+    tool_check_enabled: bool,
 }
 
 impl Default for GoogleProvider {
@@ -51,6 +52,10 @@ impl GoogleProvider {
             .get_param("GOOGLE_HOST")
             .unwrap_or_else(|_| GOOGLE_API_HOST.to_string());
 
+        let tool_check_enabled: bool = config
+            .get_param("GOOSE_GOOGLE_TOOL_CHECK_ENABLED")
+            .unwrap_or(true);
+
         let client = Client::builder()
             .timeout(Duration::from_secs(600))
             .build()?;
@@ -60,6 +65,7 @@ impl GoogleProvider {
             host,
             api_key,
             model,
+            tool_check_enabled,
         })
     }
 
@@ -153,7 +159,13 @@ impl Provider for GoogleProvider {
         messages: &[Message],
         tools: &[Tool],
     ) -> Result<(Message, ProviderUsage), ProviderError> {
-        let payload = create_request(&self.model, system, messages, tools)?;
+        let effective_tools = if self.tool_check_enabled {
+            tools
+        } else {
+            &[] // Pass an empty slice if tool check is disabled
+        };
+
+        let payload = create_request(&self.model, system, messages, effective_tools)?;
 
         // Make request
         let response = self.post(payload.clone()).await?;
